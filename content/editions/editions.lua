@@ -196,3 +196,56 @@ SMODS.Edition {
         end
     end,
 }
+
+SMODS.Shader({key = 'calotype', path = 'calotype.fs'})
+
+SMODS.Edition {
+  key = 'calotype',
+  shader = 'calotype',
+  in_shop = true,
+  weight = 1,
+  extra_cost = 2,
+  config = {
+    extra = {
+      chips_per_round = 0.05,
+      mult_per_round = 0.05,
+      rounds_held = 0,
+    }
+  },
+
+  loc_txt = {
+    name = "Calotype",
+    label = "Calotype",
+    text = {
+      "{X:chips,C:white}X#1#{} Chips and {X:mult,C:white}X#2#{} Mult",
+      "Both gain {C:attention}+#3#{} for each {C:attention}round{} this has been {C:attention}Held{}",
+    }
+  },
+
+  loc_vars = function(self, info_queue, card)
+    return {
+      vars = {
+        1 + card.edition.extra.chips_per_round * card.edition.extra.rounds_held,
+        1 + card.edition.extra.mult_per_round * card.edition.extra.rounds_held,
+        card.edition.extra.chips_per_round,
+      }
+    }
+  end,
+
+  calculate = function(self, card, context)
+    if context.end_of_round and context.main_eval and (card.area == G.jokers or card.area == G.consumeables) then
+      card.edition.extra.rounds_held = card.edition.extra.rounds_held + 1
+      return {
+        message = localize('k_upgrade_ex'),
+        colour = G.C.ATTENTION,
+      }
+    end
+
+    if context.post_joker or (context.main_scoring and context.cardarea == G.play) and card.edition.extra.rounds_held > 0 then
+      return {
+        xchips = 1 + card.edition.extra.chips_per_round * card.edition.extra.rounds_held,
+        xmult = 1 + card.edition.extra.mult_per_round * card.edition.extra.rounds_held,
+      }
+    end
+  end,
+}
