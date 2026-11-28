@@ -62,6 +62,11 @@ local function pernicious_collection_ui()
     back_func = 'your_collection_other_gameobjects',
     modify_card = function(card, center)
       card:set_ability(center)
+      -- drop the base card face so no rank or suit shows in the collection
+      if card.children.front then
+        card.children.front:remove()
+        card.children.front = nil
+      end
     end,
   })
 end
@@ -88,6 +93,24 @@ create_UIBox_your_collection_enhancements = function()
   G.P_CENTER_POOLS.Enhanced = full_enhancement_pool
 
   return ui_definition
+end
+
+-- Mods > Returnia > Additions: don't count Perniciouses as Enhanced Cards
+-- (the Additions tab shows a row for any pool where modsCollectionTally(pool).of > 0)
+if modsCollectionTally then
+  local mods_collection_tally_ref = modsCollectionTally
+  function modsCollectionTally(pool, ...)
+    if pool == G.P_CENTER_POOLS.Enhanced then
+      local normal_pool = {}
+      for _, enhancement_center in ipairs(pool) do
+        if not enhancement_center.returnia_pernicious then
+          normal_pool[#normal_pool + 1] = enhancement_center
+        end
+      end
+      pool = normal_pool
+    end
+    return mods_collection_tally_ref(pool, ...)
+  end
 end
 
 --------------------------------------------------------------
@@ -119,6 +142,8 @@ function Card:set_ability(center, initial, delay_sprites)
 
   return card_set_ability_ref(self, center, initial, delay_sprites)
 end
+
+
 
 SMODS.Atlas({
   key = "ReturniaEnhancements",
